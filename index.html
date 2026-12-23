@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quake 1 — WebGPU RTX-Lite</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="gpu-canvas"></canvas>
+
+    <!-- Crisp High-DPI Center Crosshair (auto-hidden in menus, console & intermission) -->
+    <div id="crosshair" class="hidden" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22">
+        <g stroke="#000" stroke-opacity="0.78" stroke-width="3" stroke-linecap="round">
+          <line x1="12" y1="3" x2="12" y2="8.5" />
+          <line x1="12" y1="15.5" x2="12" y2="21" />
+          <line x1="3" y1="12" x2="8.5" y2="12" />
+          <line x1="15.5" y1="12" x2="21" y2="12" />
+        </g>
+        <g stroke="#ffe7c2" stroke-opacity="0.95" stroke-width="1.5" stroke-linecap="round">
+          <line x1="12" y1="3" x2="12" y2="8.5" />
+          <line x1="12" y1="15.5" x2="12" y2="21" />
+          <line x1="3" y1="12" x2="8.5" y2="12" />
+          <line x1="15.5" y1="12" x2="21" y2="12" />
+        </g>
+        <circle cx="12" cy="12" r="1.35" fill="#ff9e44" stroke="#000" stroke-opacity="0.8" stroke-width="0.7" />
+      </svg>
+    </div>
+
+    <!-- Split-Screen Labels & Interactive Divider Handle (visible in Split mode) -->
+    <div id="split-overlay" class="hidden">
+      <div class="split-tag split-left">CLASSIC 1996</div>
+      <div class="split-tag split-right">WEBGPU RTX-LITE</div>
+      <div id="split-handle" title="Drag to compare Classic vs WebGPU RTX-Lite">
+        <span>⇄</span>
+      </div>
+    </div>
+
+    <!-- Top Glassmorphic Telemetry & Mode Bar -->
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-sigil">Q</span>
+        <div class="brand-text">
+          <span class="brand-title">QUAKE <span class="accent">WEBGPU</span></span>
+          <span id="stats-line" class="stats-line">Initializing WebGPU...</span>
+        </div>
+      </div>
+
+      <div class="mode-pills" role="group" aria-label="Render mode">
+        <button class="pill active" data-mode="0" title="Full PBR + RT Soft Shadows + 1-Bounce RT GI + Reflections + Bloom">RTX-Lite</button>
+        <button class="pill" data-mode="1" title="Classic Lightmap Base + RT Dynamic Shadows + PBR + Reflections">PBR + RT</button>
+        <button class="pill" data-mode="2" title="Authentic 1996 Quake Lightmap Look">Classic</button>
+        <button class="pill" data-mode="3" title="Live Split-Screen Comparison (Classic vs RTX-Lite)">Split</button>
+      </div>
+
+      <div class="actions">
+        <select id="map-select" title="Jump to Quake 1 map">
+          <option value="start">start — Intro Hall</option>
+          <option value="e1m1">e1m1 — Slipgate Complex</option>
+          <option value="e1m2">e1m2 — Castle of the Damned</option>
+          <option value="e1m3">e1m3 — The Necropolis</option>
+          <option value="e1m5">e1m5 — Gloom Keep</option>
+          <option value="e1m6">e1m6 — Door to Chthon</option>
+          <option value="e2m1">e2m1 — The Installation</option>
+          <option value="e3m1">e3m1 — Termination Central</option>
+          <option value="e4m1">e4m1 — The Sewage System</option>
+        </select>
+        <button id="btn-weapons" class="icon-btn" title="Give all weapons & ammo (impulse 9)">Weapons</button>
+        <button id="btn-god" class="icon-btn" title="Toggle God Mode">God</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio">SFX On</button>
+        <button id="btn-settings" class="icon-btn" title="WebGPU Graphics Settings">Tune</button>
+        <button id="btn-hide-ui" class="icon-btn" title="Hide WebGPU Overlay (Alt+H)">Hide UI</button>
+      </div>
+    </header>
+
+    <!-- Minimal restore button shown only when overlay is hidden & cursor is unlocked -->
+    <button id="btn-show-ui" class="hidden" title="Show WebGPU Overlay (Alt+H)">Show UI · Alt+H</button>
+
+    <!-- Ultra-Minimal Floating FPS Counter (stays visible even when overlay is hidden) -->
+    <div id="fps-counter" class="hidden" aria-hidden="true">-- FPS</div>
+
+    <!-- Collapsible WebGPU Tuning Panel -->
+    <aside id="settings-panel" class="hidden">
+      <div class="panel-header">
+        <span>WebGPU Pipeline Tuning</span>
+        <button id="btn-close-settings" class="close-x">×</button>
+      </div>
+      <div class="control-row">
+        <label>RT GI Bounce <span id="val-gi">1.00</span></label>
+        <input id="sl-gi" type="range" min="0" max="2" step="0.05" value="1.0" />
+      </div>
+      <div class="control-row">
+        <label>HDR Bloom <span id="val-bloom">0.20</span></label>
+        <input id="sl-bloom" type="range" min="0" max="1.4" step="0.02" value="0.20" />
+      </div>
+      <div class="control-row">
+        <label>Exposure <span id="val-exp">1.12</span></label>
+        <input id="sl-exp" type="range" min="0.6" max="2.0" step="0.05" value="1.12" />
+      </div>
+      <div class="control-row">
+        <label>Dungeon Fog <span id="val-fog">0.32</span></label>
+        <input id="sl-fog" type="range" min="0" max="2.0" step="0.05" value="0.32" />
+      </div>
+      <div class="control-row">
+        <label>RT Render Scale</label>
+        <select id="sel-scale">
+          <option value="0.6">60% (Ultra Fast)</option>
+          <option value="0.75">75% (Fast)</option>
+          <option value="0.85">85% (Balanced)</option>
+          <option value="1.0" selected>100% (Native + Half-Res RT)</option>
+        </select>
+      </div>
+      <div class="control-row check-row">
+        <label><input id="chk-denoise" type="checkbox" checked /> SVGF-Lite Spatial Denoiser</label>
+      </div>
+      <div class="control-row check-row">
+        <label><input id="chk-crosshair" type="checkbox" checked /> Precision Crosshair</label>
+      </div>
+      <div class="control-row check-row">
+        <label><input id="chk-fps" type="checkbox" checked /> Minimal FPS Counter</label>
+      </div>
+      <div class="panel-divider"></div>
+      <div class="panel-meta" id="bvh-info">BVH: waiting for map...</div>
+      <div class="panel-hints">
+        <span><b>Click Canvas</b> Pointer Lock Play</span>
+        <span><b>WASD / Space / Click</b> Move, Jump, Shoot</span>
+        <span><b>1–8 / Wheel</b> Switch Weapons</span>
+        <span><b>` (Backtick)</b> Quake Console · <b>ESC</b> Menu</span>
+        <span><b>Alt+1..4</b> Render Mode · <b>Alt+H</b> Hide Overlay</span>
+      </div>
+    </aside>
+
+    <!-- Click-to-Play Hint Pill (hidden when pointer-locked) -->
+    <div id="play-hint" class="hidden">
+      Click viewport to play · <b>ESC</b> unlocks cursor · <b>Alt+1..4</b> mode · <b>Alt+H</b> hides overlay
+    </div>
+
+    <!-- Startup Loader / Drag-and-Drop PAK Picker -->
+    <div id="loader-modal">
+      <div class="loader-card">
+        <div class="loader-badge">ID TECH 2 (QUAKE 1) × WEBGPU COMPUTE RT</div>
+        <h1>QUAKE <span class="accent">WEBGPU</span></h1>
+        <p id="loader-status">Detecting WebGPU &amp; loading Quake PAK archives...</p>
+        <div id="pak-dropzone" class="hidden">
+          <p>Drop <code>pak0.pak</code> (and optional <code>pak1.pak</code>) here to play</p>
+          <input id="pak-file-input" type="file" accept=".pak,.PAK" multiple />
+          <label for="pak-file-input" class="file-btn">Select PAK Files</label>
+          <small>Files are stored locally in IndexedDB and never leave your browser.</small>
+        </div>
+        <div id="error-box" class="hidden"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

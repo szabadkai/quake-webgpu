@@ -1,0 +1,17 @@
+{
+  "name": "quake-webgpu",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --host 127.0.0.1",
+    "build:wasm": "bash engine/build_wasm.sh",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "devDependencies": {
+    "@webgpu/types": "^0.1.60",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0"
+  }
+}

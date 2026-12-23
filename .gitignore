@@ -1,0 +1,15 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Never commit copyrighted Quake game archives
+*.pak
+*.PAK
+public/id1/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
