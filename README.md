@@ -1,66 +1,69 @@
-# Quake 1 — WebGPU RTX-Lite
+<div align="center">
 
-**Live Demo:** https://szabadkai.github.io/quake-webgpu/
+# QUAKE WEBGPU
 
-An unofficial browser port of **Quake (1996)** pairing id Software's authentic GPLv2 `WinQuake` C engine (compiled to WebAssembly via Emscripten) with a custom **TypeScript + WGSL WebGPU compute ray-tracing renderer**.
+**1996 Quake (`WinQuake` → WebAssembly) with a custom WebGPU compute ray-tracing renderer.**
 
-> **Game Data Notice:** No Quake `.pak` files are included in this repository or hosted build. You must supply your own legitimately owned `pak0.pak` (and optionally `pak1.pak` for full registered episodes). Drag and drop them onto the page—files are stored locally in your browser's IndexedDB and never leave your device.
+[![Play Live](https://img.shields.io/badge/PLAY_LIVE-szabadkai.github.io%2Fquake--webgpu-ff8c38?style=for-the-badge)](https://szabadkai.github.io/quake-webgpu/)
+[![WebGPU](https://img.shields.io/badge/WebGPU-WGSL_Compute_RT-1b1720?style=for-the-badge)](https://gpuweb.github.io/gpuweb/)
+[![License: GPL v2](https://img.shields.io/badge/License-GPLv2-1b1720?style=for-the-badge)](./LICENSE)
 
-## Highlights
+<br />
 
-- **Authentic Quake 1 WASM Core:** Full single-player game logic, QuakeC VM, BSP physics, sound effects (`Web Audio` 22 kHz stereo), console, menus, and status bar.
-- **4 Live Render Modes (`Alt+1..4`):**
-  - **RTX-Lite:** Deferred PBR G-buffer + half-res WebGPU compute BVH ray-traced soft shadows, 1-bounce GI, glossy reflections, full-res GGX specular, volumetric fires, and HDR bloom.
-  - **PBR + RT:** Classic lightmap lighting augmented with PBR materials, real-time RT shadows, and reflections.
-  - **Classic:** Authentic 1996 Quake lightmap look with crisp pixel art.
-  - **Split:** Interactive draggable split-screen comparing Classic 1996 vs WebGPU RTX-Lite side by side.
-- **Zero-Buzz Temporal + Spatial Denoising:** Deterministic top-2 shadowed lights with R2/IGN quasi-random sampling, SVGF-style history accumulation, 3-pass edge-aware À-Trous spatial filtering, bilateral upsampling, and 3-level wrapped Toksvig mipmaps.
-- **Modernized Effects & Smooth Motion:** Procedural domain-warped volumetric torch/brazier flames with rising embers, Quake `.spr` explosion sprites, premultiplied-alpha sparks & smoke, Quakespasm-style 120–144 Hz monster transform/pose interpolation, Hor+ widescreen FOV, high-DPI crosshair, hideable overlay (`Alt+H`), and a minimal FPS counter.
+![Quake WebGPU RTX-Lite — Intro Hall at 120 FPS](docs/hero-start.jpg)
 
-## Requirements
+</div>
 
-- A browser with **WebGPU** enabled (Chrome / Edge 113+, Safari 26+, or Firefox Nightly).
-- Your own Quake 1 `pak0.pak` (and optional `pak1.pak`).
+---
 
-## Controls
+### Classic 1996 vs. WebGPU RTX-Lite
 
-| Input | Action |
-| --- | --- |
-| Click Viewport | Capture mouse (Pointer Lock) & play |
-| `W A S D` / `Space` / `Click` | Move, jump, shoot |
-| `1–8` / Mouse Wheel | Switch weapons |
-| `Alt+1` .. `Alt+4` | Switch render mode (RTX-Lite / PBR+RT / Classic / Split) |
-| `Alt+H` | Hide / show web overlay |
-| `` ` `` (Backtick) | Quake developer console |
-| `ESC` | Unlock mouse / Quake menu |
+Drag the live split-screen divider (`Alt+4`) anywhere in real time—or switch between **RTX-Lite**, **PBR + RT**, **Classic**, and **Split** (`Alt+1`–`Alt+4`).
 
-## Local Development
+![Live Split-Screen Comparison — Classic 1996 vs WebGPU RTX-Lite](docs/split-e1m1.jpg)
+
+<table>
+  <tr>
+    <td><img src="docs/e1m2-rtx.jpg" alt="e1m2 Castle of the Damned — RTX-Lite at 120 FPS" /></td>
+    <td><img src="docs/combat-grunt.jpg" alt="e1m1 Slipgate Complex — Close-Up Combat" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>e1m2 — Castle of the Damned</b> · Volumetric torches, sky bounce &amp; RT shadows</sub></td>
+    <td align="center"><sub><b>e1m1 — Slipgate Complex</b> · Crisp pixel-art PBR &amp; smooth 144 Hz monster interpolation</sub></td>
+  </tr>
+</table>
+
+---
+
+### Play in Your Browser
+
+1. Open **[szabadkai.github.io/quake-webgpu](https://szabadkai.github.io/quake-webgpu/)** in a WebGPU browser (Chrome/Edge 113+ or Safari 26+).
+2. Drop your own `pak0.pak` (and optional `pak1.pak`) onto the page—files stay local in browser IndexedDB and are never uploaded.
+
+**Controls:** `WASD` move · `Space` jump · `Mouse` look & shoot · `1–8` / wheel weapons · `Alt+1–4` render mode · `Alt+H` hide UI · `` ` `` console · `ESC` menu
+
+---
+
+### Under the Hood
+
+- **WASM Engine Core (`engine/`):** Authentic `id-Software/Quake` (`WinQuake`) compiled via Emscripten (~322 KB `.wasm`) with zero-copy scene export, 22 kHz Web Audio stereo PCM, 144 Hz tick pacing, and Quakespasm-style per-entity origin, angle, and pose interpolation so 10 Hz `MOVETYPE_STEP` monsters glide smoothly.
+- **WebGPU Compute RT Pipeline (`src/renderer/`):**
+  - Full-HD deferred PBR G-buffer (`nearest` mag + 3-level wrapped Toksvig mipmaps to keep 64×64 textures razor-sharp without shimmer).
+  - Binned SAH BVH built per map in TypeScript + half-res compute ray tracing (deterministic top-2 shadowed lights, R2/IGN sampling, firefly-clamped 1-bounce GI, glossy reflections).
+  - SVGF temporal accumulation + 3-pass edge-aware À-Trous spatial denoiser + joint bilateral upsampling + full-res GGX specular.
+  - Procedural domain-warped volumetric GPU fires with rising embers, Quake `.spr` explosion sprites, premultiplied-alpha sparks/smoke, and emitter-only HDR bloom.
+
+---
+
+### Local Build
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://127.0.0.1:5173 (drop PAKs or put in public/id1/)
+npm run build      # production bundle -> dist/
+npm run build:wasm # optional: recompile engine/ with Emscripten
 ```
 
-Open `http://127.0.0.1:5173/` and drag-and-drop your `pak0.pak` (and `pak1.pak`) onto the loader—or place them in `public/id1/` for automatic local loading (ignored by git).
+---
 
-### Production Build
-
-```bash
-npm run build
-```
-
-Deploy the `dist/` directory to any static host (GitHub Pages, Cloudflare Pages, Vercel, Netlify). Relative asset paths (`base: './'`) work on both root domains and subpaths.
-
-### Rebuilding the WASM Engine Core (Optional)
-
-Pre-built `public/quake.mjs` and `public/quake.wasm` are already included. If you modify the C engine under `engine/src/` or `engine/upstream/WinQuake/`, rebuild them with [Emscripten](https://emscripten.org/):
-
-```bash
-npm run build:wasm
-```
-
-## License & Legal
-
-This project is licensed under the **GNU General Public License v2.0** (see [LICENSE](./LICENSE)), matching the upstream `id-Software/Quake` source code.
-
-Quake is a registered trademark of id Software LLC / ZeniMax Media Inc. This is an independent, unofficial fan project and is not affiliated with or endorsed by id Software, ZeniMax, or Microsoft.
+<sub>Licensed under <a href="./LICENSE">GPLv2</a> (matching upstream <code>id-Software/Quake</code>). No copyrighted game assets are included. Quake is a trademark of id Software / ZeniMax Media; this is an independent fan project.</sub>
